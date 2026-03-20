@@ -9,3 +9,5 @@ QUOTED_PRICE=0.1
 SUBMIT_RETRY_MS=75
 ```
 3. trus jalanin "npm run mint"
+
+DYOR YA, SCRIPT BELUM SEMPURNA.

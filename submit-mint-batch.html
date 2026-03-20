@@ -1,0 +1,782 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tempo Batch Mint Submitter</title>
+    <style>
+      :root {
+        --bg: #08131a;
+        --bg-soft: rgba(10, 26, 34, 0.8);
+        --panel: rgba(13, 23, 31, 0.88);
+        --panel-strong: rgba(8, 16, 23, 0.96);
+        --line: rgba(110, 230, 186, 0.18);
+        --line-strong: rgba(110, 230, 186, 0.38);
+        --text: #e8fff7;
+        --muted: #93b6ab;
+        --accent: #72f0b7;
+        --accent-strong: #c7ff57;
+        --danger: #ff7a7a;
+        --warn: #ffd36e;
+        --shadow: 0 24px 80px rgba(0, 0, 0, 0.42);
+        --radius: 24px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background:
+          radial-gradient(circle at top left, rgba(114, 240, 183, 0.14), transparent 30%),
+          radial-gradient(circle at top right, rgba(199, 255, 87, 0.1), transparent 28%),
+          linear-gradient(180deg, #0c161d 0%, #061117 100%);
+        color: var(--text);
+        font-family: "Space Grotesk", "IBM Plex Sans", "Segoe UI", sans-serif;
+      }
+
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background-image:
+          linear-gradient(rgba(114, 240, 183, 0.04) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(114, 240, 183, 0.04) 1px, transparent 1px);
+        background-size: 48px 48px;
+        pointer-events: none;
+        mask-image: radial-gradient(circle at center, black 55%, transparent 100%);
+      }
+
+      .shell {
+        width: min(1280px, calc(100vw - 32px));
+        margin: 32px auto;
+        display: grid;
+        gap: 20px;
+        position: relative;
+      }
+
+      .hero,
+      .panel {
+        position: relative;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: linear-gradient(180deg, var(--panel) 0%, var(--panel-strong) 100%);
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(14px);
+      }
+
+      .hero {
+        padding: 28px;
+      }
+
+      .hero::after,
+      .panel::after {
+        content: "";
+        position: absolute;
+        inset: auto -20% -45% auto;
+        width: 240px;
+        height: 240px;
+        background: radial-gradient(circle, rgba(114, 240, 183, 0.2), transparent 70%);
+        pointer-events: none;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 12px;
+        border-radius: 999px;
+        border: 1px solid var(--line-strong);
+        color: var(--accent);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        font-size: 12px;
+        background: rgba(114, 240, 183, 0.08);
+      }
+
+      .hero h1 {
+        margin: 18px 0 12px;
+        font-size: clamp(32px, 5vw, 62px);
+        line-height: 0.94;
+        letter-spacing: -0.06em;
+        max-width: 11ch;
+      }
+
+      .hero p {
+        max-width: 72ch;
+        color: var(--muted);
+        line-height: 1.6;
+        margin: 0;
+      }
+
+      .hero strong {
+        color: var(--accent-strong);
+      }
+
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+        margin-top: 24px;
+      }
+
+      .stat {
+        padding: 16px;
+        border-radius: 18px;
+        background: rgba(114, 240, 183, 0.05);
+        border: 1px solid rgba(114, 240, 183, 0.12);
+      }
+
+      .stat-label {
+        color: var(--muted);
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+      }
+
+      .stat-value {
+        margin-top: 10px;
+        font-size: clamp(22px, 4vw, 34px);
+        font-weight: 700;
+        letter-spacing: -0.05em;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(320px, 430px) minmax(0, 1fr);
+        gap: 20px;
+      }
+
+      .panel {
+        padding: 22px;
+      }
+
+      .panel h2 {
+        margin: 0 0 6px;
+        font-size: 22px;
+        letter-spacing: -0.03em;
+      }
+
+      .panel > p {
+        margin: 0 0 18px;
+        color: var(--muted);
+        line-height: 1.55;
+      }
+
+      .stack {
+        display: grid;
+        gap: 14px;
+      }
+
+      .field {
+        display: grid;
+        gap: 8px;
+      }
+
+      .field label {
+        color: var(--muted);
+        font-size: 12px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      input,
+      textarea {
+        width: 100%;
+        border: 1px solid rgba(114, 240, 183, 0.16);
+        border-radius: 16px;
+        background: rgba(7, 17, 24, 0.88);
+        color: var(--text);
+        padding: 14px 16px;
+        outline: none;
+        font: inherit;
+        transition: border-color 140ms ease, transform 140ms ease, box-shadow 140ms ease;
+      }
+
+      input:focus,
+      textarea:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 4px rgba(114, 240, 183, 0.12);
+      }
+
+      textarea {
+        min-height: 250px;
+        resize: vertical;
+        font-family: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+        line-height: 1.45;
+      }
+
+      .row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .actions,
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      button,
+      .file-label {
+        appearance: none;
+        border: 0;
+        border-radius: 999px;
+        padding: 13px 18px;
+        font: inherit;
+        cursor: pointer;
+        transition: transform 140ms ease, opacity 140ms ease, box-shadow 140ms ease;
+      }
+
+      button:hover,
+      .file-label:hover {
+        transform: translateY(-1px);
+      }
+
+      button:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      .primary {
+        background: linear-gradient(135deg, var(--accent) 0%, var(--accent-strong) 100%);
+        color: #04120d;
+        font-weight: 700;
+        box-shadow: 0 10px 30px rgba(114, 240, 183, 0.22);
+      }
+
+      .ghost {
+        background: rgba(114, 240, 183, 0.08);
+        color: var(--text);
+        border: 1px solid rgba(114, 240, 183, 0.18);
+      }
+
+      .danger {
+        background: rgba(255, 122, 122, 0.12);
+        color: #ffd6d6;
+        border: 1px solid rgba(255, 122, 122, 0.18);
+      }
+
+      .file-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(199, 255, 87, 0.1);
+        color: #f3ffd0;
+        border: 1px solid rgba(199, 255, 87, 0.18);
+      }
+
+      .hidden {
+        display: none;
+      }
+
+      .hint,
+      .notice {
+        border-radius: 16px;
+        padding: 14px 16px;
+        line-height: 1.5;
+      }
+
+      .hint {
+        color: var(--muted);
+        background: rgba(114, 240, 183, 0.04);
+        border: 1px solid rgba(114, 240, 183, 0.08);
+      }
+
+      .notice {
+        color: #ffe8b2;
+        background: rgba(255, 211, 110, 0.08);
+        border: 1px solid rgba(255, 211, 110, 0.16);
+      }
+
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 14px;
+        border-radius: 999px;
+        border: 1px solid var(--line-strong);
+        background: rgba(114, 240, 183, 0.08);
+      }
+
+      .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 0 0 rgba(114, 240, 183, 0.6);
+        animation: pulse 1.8s infinite;
+      }
+
+      .dot.idle {
+        background: var(--muted);
+        animation: none;
+      }
+
+      .dot.error {
+        background: var(--danger);
+        animation: none;
+      }
+
+      .dot.warn {
+        background: var(--warn);
+        animation: none;
+      }
+
+      @keyframes pulse {
+        0% { box-shadow: 0 0 0 0 rgba(114, 240, 183, 0.6); }
+        70% { box-shadow: 0 0 0 10px rgba(114, 240, 183, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(114, 240, 183, 0); }
+      }
+
+      .log {
+        margin-top: 18px;
+        border-radius: 18px;
+        border: 1px solid rgba(114, 240, 183, 0.12);
+        background: rgba(4, 11, 16, 0.9);
+        min-height: 420px;
+        max-height: 66vh;
+        overflow: auto;
+        padding: 14px;
+        font-family: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+      }
+
+      .log-line {
+        padding: 10px 12px;
+        border-bottom: 1px solid rgba(114, 240, 183, 0.08);
+        line-height: 1.45;
+        color: #d7ece4;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+
+      .log-line:last-child {
+        border-bottom: 0;
+      }
+
+      .log-line.success {
+        color: #cbffd4;
+      }
+
+      .log-line.error {
+        color: #ffd0d0;
+      }
+
+      .log-line.warn {
+        color: #ffe9b2;
+      }
+
+      .log-line.info {
+        color: #bfece0;
+      }
+
+      .footer-note {
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      @media (max-width: 960px) {
+        .stats,
+        .grid,
+        .row {
+          grid-template-columns: 1fr;
+        }
+
+        .shell {
+          width: min(100vw - 20px, 1280px);
+          margin: 10px auto 24px;
+        }
+
+        .hero,
+        .panel {
+          border-radius: 20px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <section class="hero">
+        <span class="eyebrow">Tempo / PRC / Batch Submit</span>
+        <h1>Push old mint txs through without touching the sender wallet.</h1>
+        <p>
+          Paste or upload one tx hash per line, set the <strong>wallet address</strong> and the
+          <strong>quoted mint price</strong>, then submit sequentially with automatic retry.
+          This UI does <strong>not</strong> use your private key.
+        </p>
+        <div class="stats">
+          <div class="stat">
+            <div class="stat-label">Queued</div>
+            <div class="stat-value" id="queuedCount">0</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Completed</div>
+            <div class="stat-value" id="completedCount">0</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Attempts</div>
+            <div class="stat-value" id="attemptCount">0</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Current</div>
+            <div class="stat-value" id="currentLabel">Idle</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="grid">
+        <section class="panel">
+          <h2>Submission Config</h2>
+          <p>Everything here runs client-side in your browser against the public mint endpoint.</p>
+          <div class="stack">
+            <div class="notice">
+              `TEMPO_RPC_URL` is irrelevant here. This UI only re-submits mint verification payloads.
+            </div>
+            <div class="field">
+              <label for="mintEndpoint">Mint endpoint</label>
+              <input id="mintEndpoint" value="https://pr0t0c0in.up.railway.app/api/mint" />
+            </div>
+            <div class="field">
+              <label for="walletAddress">Wallet address</label>
+              <input id="walletAddress" placeholder="0xYourWallet" />
+            </div>
+            <div class="row">
+              <div class="field">
+                <label for="quotedPrice">Quoted price</label>
+                <input id="quotedPrice" type="number" min="0" step="0.000001" value="0.1" />
+              </div>
+              <div class="field">
+                <label for="retryDelay">Retry delay (ms)</label>
+                <input id="retryDelay" type="number" min="0" step="1" value="75" />
+              </div>
+            </div>
+            <div class="actions">
+              <button class="primary" id="startButton">Start Batch Submit</button>
+              <button class="danger" id="stopButton" disabled>Stop</button>
+              <button class="ghost" id="clearLogButton" type="button">Clear Log</button>
+            </div>
+            <div class="footer-note">
+              Settings persist in local storage so you do not need to retype them on refresh.
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>Tx Hashes</h2>
+          <p>One tx hash per line. Blank lines and lines starting with <code>#</code> are ignored.</p>
+          <div class="stack">
+            <div class="toolbar">
+              <label class="file-label" for="fileInput">Upload .txt</label>
+              <input class="hidden" id="fileInput" type="file" accept=".txt,text/plain" />
+              <button class="ghost" id="dedupeButton" type="button">Deduplicate</button>
+              <button class="ghost" id="clearButton" type="button">Clear List</button>
+            </div>
+            <div class="field">
+              <label for="txHashes">Tx hash list</label>
+              <textarea id="txHashes" placeholder="0xabc...\n0xdef..."></textarea>
+            </div>
+            <div class="hint">
+              If these txs were paid at different price tiers, split them into separate runs. A single batch uses one shared <code>quotedPrice</code> value.
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <section class="panel">
+        <div class="actions" style="justify-content: space-between; align-items: center;">
+          <div class="status-pill">
+            <span class="dot idle" id="statusDot"></span>
+            <span id="statusText">Idle</span>
+          </div>
+          <div class="footer-note" id="summaryText">No batch running.</div>
+        </div>
+        <div class="log" id="log"></div>
+      </section>
+    </main>
+
+    <script>
+      const storageKey = 'tempo-batch-submit-ui'
+      const state = {
+        isRunning: false,
+        stopRequested: false,
+        completed: 0,
+        attempts: 0,
+        total: 0,
+        current: 'Idle',
+      }
+
+      const els = {
+        mintEndpoint: document.getElementById('mintEndpoint'),
+        walletAddress: document.getElementById('walletAddress'),
+        quotedPrice: document.getElementById('quotedPrice'),
+        retryDelay: document.getElementById('retryDelay'),
+        txHashes: document.getElementById('txHashes'),
+        fileInput: document.getElementById('fileInput'),
+        startButton: document.getElementById('startButton'),
+        stopButton: document.getElementById('stopButton'),
+        clearButton: document.getElementById('clearButton'),
+        dedupeButton: document.getElementById('dedupeButton'),
+        clearLogButton: document.getElementById('clearLogButton'),
+        log: document.getElementById('log'),
+        queuedCount: document.getElementById('queuedCount'),
+        completedCount: document.getElementById('completedCount'),
+        attemptCount: document.getElementById('attemptCount'),
+        currentLabel: document.getElementById('currentLabel'),
+        statusDot: document.getElementById('statusDot'),
+        statusText: document.getElementById('statusText'),
+        summaryText: document.getElementById('summaryText'),
+      }
+
+      hydrate()
+      bind()
+      updatePreviewCount()
+      renderStatus('idle', 'Idle', 'No batch running.')
+
+      function bind() {
+        ;['mintEndpoint', 'walletAddress', 'quotedPrice', 'retryDelay', 'txHashes'].forEach((key) => {
+          els[key].addEventListener('input', () => {
+            persist()
+            if (key === 'txHashes') updatePreviewCount()
+          })
+        })
+
+        els.fileInput.addEventListener('change', handleFileUpload)
+        els.clearButton.addEventListener('click', () => {
+          els.txHashes.value = ''
+          persist()
+          updatePreviewCount()
+        })
+        els.dedupeButton.addEventListener('click', () => {
+          const hashes = parseHashes(els.txHashes.value)
+          els.txHashes.value = [...new Set(hashes)].join('\n')
+          persist()
+          updatePreviewCount()
+        })
+        els.clearLogButton.addEventListener('click', () => {
+          els.log.innerHTML = ''
+        })
+        els.startButton.addEventListener('click', startBatch)
+        els.stopButton.addEventListener('click', stopBatch)
+      }
+
+      function hydrate() {
+        try {
+          const raw = localStorage.getItem(storageKey)
+          if (!raw) return
+          const saved = JSON.parse(raw)
+          els.mintEndpoint.value = saved.mintEndpoint || els.mintEndpoint.value
+          els.walletAddress.value = saved.walletAddress || ''
+          els.quotedPrice.value = saved.quotedPrice || els.quotedPrice.value
+          els.retryDelay.value = saved.retryDelay || els.retryDelay.value
+          els.txHashes.value = saved.txHashes || ''
+        } catch {
+          log('warn', 'Could not restore saved form state. Continuing with defaults.')
+        }
+      }
+
+      function persist() {
+        localStorage.setItem(
+          storageKey,
+          JSON.stringify({
+            mintEndpoint: els.mintEndpoint.value.trim(),
+            walletAddress: els.walletAddress.value.trim(),
+            quotedPrice: els.quotedPrice.value.trim(),
+            retryDelay: els.retryDelay.value.trim(),
+            txHashes: els.txHashes.value,
+          }),
+        )
+      }
+
+      function parseHashes(raw) {
+        return raw
+          .split(/\r?\n/u)
+          .map((line) => line.trim())
+          .filter((line) => line && !line.startsWith('#'))
+      }
+
+      function updatePreviewCount() {
+        const hashes = parseHashes(els.txHashes.value)
+        state.total = hashes.length
+        els.queuedCount.textContent = String(hashes.length)
+        if (!state.isRunning) {
+          els.summaryText.textContent = hashes.length
+            ? `${hashes.length} tx hash${hashes.length === 1 ? '' : 'es'} ready.`
+            : 'No tx hashes loaded.'
+        }
+      }
+
+      async function handleFileUpload(event) {
+        const [file] = event.target.files || []
+        if (!file) return
+        const text = await file.text()
+        els.txHashes.value = text
+        persist()
+        updatePreviewCount()
+        log('info', `Loaded tx hashes from ${file.name}.`)
+      }
+
+      async function startBatch() {
+        if (state.isRunning) return
+
+        const mintEndpoint = els.mintEndpoint.value.trim()
+        const walletAddress = els.walletAddress.value.trim()
+        const quotedPrice = Number(els.quotedPrice.value)
+        const retryDelay = Number(els.retryDelay.value)
+        const txHashes = parseHashes(els.txHashes.value)
+
+        if (!/^https?:\/\//u.test(mintEndpoint)) {
+          renderStatus('error', 'Invalid endpoint', 'Mint endpoint must start with http:// or https://.')
+          return
+        }
+
+        if (!/^0x[a-fA-F0-9]{40}$/u.test(walletAddress)) {
+          renderStatus('error', 'Invalid wallet', 'Wallet address must be a valid 0x-prefixed address.')
+          return
+        }
+
+        if (!Number.isFinite(quotedPrice) || quotedPrice < 0) {
+          renderStatus('error', 'Invalid price', 'Quoted price must be a non-negative number.')
+          return
+        }
+
+        if (!Number.isFinite(retryDelay) || retryDelay < 0) {
+          renderStatus('error', 'Invalid delay', 'Retry delay must be zero or greater.')
+          return
+        }
+
+        if (!txHashes.length) {
+          renderStatus('error', 'No hashes', 'Add at least one tx hash before starting.')
+          return
+        }
+
+        for (const hash of txHashes) {
+          if (!/^0x[a-fA-F0-9]{64}$/u.test(hash)) {
+            renderStatus('error', 'Invalid tx hash', `Invalid tx hash: ${hash}`)
+            return
+          }
+        }
+
+        state.isRunning = true
+        state.stopRequested = false
+        state.completed = 0
+        state.attempts = 0
+        state.total = txHashes.length
+        state.current = 'Queued'
+        els.completedCount.textContent = '0'
+        els.attemptCount.textContent = '0'
+        els.currentLabel.textContent = 'Queued'
+        els.queuedCount.textContent = String(txHashes.length)
+        els.startButton.disabled = true
+        els.stopButton.disabled = false
+        persist()
+        log('info', `Starting batch submit for ${txHashes.length} tx hash(es).`)
+
+        try {
+          for (let index = 0; index < txHashes.length; index += 1) {
+            if (state.stopRequested) break
+            const txHash = txHashes[index]
+            const label = `${index + 1}/${txHashes.length}`
+            state.current = label
+            els.currentLabel.textContent = label
+            renderStatus('running', 'Submitting', `Working on ${label}. Completed ${state.completed}/${state.total}.`)
+            const result = await submitWithRetry({ mintEndpoint, walletAddress, txHash, quotedPrice, retryDelay, label })
+            if (state.stopRequested) break
+            state.completed += 1
+            els.completedCount.textContent = String(state.completed)
+            els.queuedCount.textContent = String(state.total - state.completed)
+            log('success', `Completed ${label}: ${txHash}\n${JSON.stringify(result)}`)
+          }
+
+          if (state.stopRequested) {
+            renderStatus('warn', 'Stopped', `Stopped after ${state.completed}/${state.total} completed.`)
+            log('warn', 'Batch stopped by user.')
+          } else {
+            renderStatus('idle', 'Batch complete', `Finished ${state.completed}/${state.total} submissions.`)
+            log('success', 'Batch completed.')
+          }
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error)
+          renderStatus('error', 'Fatal error', message)
+          log('error', `Fatal error: ${message}`)
+        } finally {
+          state.isRunning = false
+          state.stopRequested = false
+          state.current = 'Idle'
+          els.currentLabel.textContent = 'Idle'
+          els.startButton.disabled = false
+          els.stopButton.disabled = true
+        }
+      }
+
+      function stopBatch() {
+        if (!state.isRunning) return
+        state.stopRequested = true
+        renderStatus('warn', 'Stopping', 'Stop requested. Current request will finish, then the batch will halt.')
+      }
+
+      async function submitWithRetry({ mintEndpoint, walletAddress, txHash, quotedPrice, retryDelay, label }) {
+        let attempt = 0
+        for (;;) {
+          if (state.stopRequested) {
+            throw new Error('Stopped by user')
+          }
+          attempt += 1
+          state.attempts += 1
+          els.attemptCount.textContent = String(state.attempts)
+          log('info', `Submitting ${label}, attempt #${attempt}: ${txHash}`)
+          try {
+            const payload = await finalizeMint({ mintEndpoint, walletAddress, txHash, quotedPrice })
+            return payload
+          } catch (error) {
+            const message = error instanceof Error ? error.message : String(error)
+            log('warn', `Submit failed for ${label}, attempt #${attempt}: ${message}`)
+            await sleep(retryDelay)
+          }
+        }
+      }
+
+      async function finalizeMint({ mintEndpoint, walletAddress, txHash, quotedPrice }) {
+        const response = await fetch(mintEndpoint, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ walletAddress, txHash, quotedPrice }),
+        })
+
+        const payload = await response.json().catch(() => ({}))
+        if (!response.ok) {
+          throw new Error(`Mint finalization failed with ${response.status}: ${JSON.stringify(payload)}`)
+        }
+        return payload
+      }
+
+      function renderStatus(kind, label, summary) {
+        els.statusText.textContent = label
+        els.summaryText.textContent = summary
+        els.statusDot.className = 'dot'
+        if (kind === 'idle') els.statusDot.classList.add('idle')
+        if (kind === 'error') els.statusDot.classList.add('error')
+        if (kind === 'warn') els.statusDot.classList.add('warn')
+      }
+
+      function log(kind, message) {
+        const line = document.createElement('div')
+        line.className = `log-line ${kind}`
+        const stamp = new Date().toLocaleTimeString()
+        line.textContent = `[${stamp}] ${message}`
+        els.log.appendChild(line)
+        els.log.scrollTop = els.log.scrollHeight
+      }
+
+      function sleep(ms) {
+        return new Promise((resolve) => setTimeout(resolve, ms))
+      }
+    </script>
+  </body>
+</html>

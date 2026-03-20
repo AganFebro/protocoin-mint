@@ -1,0 +1,14 @@
+{
+  "name": "tempo-prc-minter",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "mint": "node scripts/mint-tip20-tempo.mjs",
+    "submit-batch": "node scripts/submit-mint-batch.mjs"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "viem": "^2.43.0"
+  }
+}
